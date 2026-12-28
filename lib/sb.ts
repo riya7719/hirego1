@@ -10,6 +10,9 @@ export const sb = createClient(
 
 // ponytail: phone+password mapped to a synthetic email; switch to Supabase phone OTP once an SMS provider is set up
 export const phoneEmail = (phone: string) => `${phone}@kaamjawal.app`;
+/** Mobile number from a phone+password login; null for Google logins, which must type it in. */
+export const emailPhone = (email?: string) => email?.match(/^(\d{10})@kaamjawal\.app$/)?.[1] ?? null;
+export const isMobile = (phone?: string) => /^[6-9]\d{9}$/.test(phone ?? "");
 
 export const JOB_TYPES = [
   ["helper", "🧰", "Helper"],

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { sb, JOB_TYPES, VILLAGES, WORK_TYPES, type Profile } from "@/lib/sb";
+import { sb, emailPhone, isMobile, JOB_TYPES, VILLAGES, WORK_TYPES, type Profile } from "@/lib/sb";
 import { Shell, btn, input, label, chip } from "@/lib/ui";
 
 type Form = Partial<Profile>;
@@ -11,20 +11,25 @@ export default function Onboard() {
   const router = useRouter();
   const editing = usePathname() === "/profile";
   const [f, setF] = useState<Form | null>(null);
+  const [askPhone, setAskPhone] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof Profile, v: unknown) => setF((p) => ({ ...p, [k]: v }));
 
   useEffect(() => {
+    // Google sends its errors back in the URL; read them before supabase-js tidies it up
+    const failed = /[?#&]error=/.test(location.href);
     (async () => {
       const { data: { user } } = await sb.auth.getUser();
-      if (!user) return router.replace("/login");
+      if (!user) return router.replace(failed ? "/login?google_failed=1" : "/login");
       const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if (data && !editing) return router.replace(data.role === "worker" ? "/jobs" : "/employer");
       if (data?.banned) return router.replace("/blocked");
       if (editing) sb.rpc("is_admin").then(({ data }) => setAdmin(!!data));
-      setF(data ?? { id: user.id, phone: user.email!.split("@")[0], job_types: [] });
+      const phone = emailPhone(user.email);
+      setAskPhone(!phone);
+      setF(data ?? { id: user.id, name: user.user_metadata.full_name, phone: phone ?? "", job_types: [] });
     })();
   }, [router, editing]);
 
@@ -33,6 +38,7 @@ export default function Onboard() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!f?.name?.trim()) return setErr("Please enter your name");
+    if (!isMobile(f.phone)) return setErr("Enter a valid 10-digit mobile number");
     if (!f.village) return setErr("Please select your village / area");
     if (f.role === "worker" && !f.job_types?.length) return setErr("Pick at least one job type");
     if (f.role === "employer" && !f.company?.trim()) return setErr("Please enter business name");
@@ -81,7 +87,14 @@ export default function Onboard() {
         )}
 
         <label className={label}>Mobile</label>
-        <input className={`${input} bg-gray-50`} value={`+91 ${f.phone}`} disabled />
+        {askPhone ? (
+          <div className="flex gap-2">
+            <span className={`${input} w-auto! text-gray-500`}>+91</span>
+            <input className={input} inputMode="numeric" maxLength={10} autoComplete="tel-national" value={f.phone ?? ""} onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} placeholder="98XXXXXXXX" />
+          </div>
+        ) : (
+          <input className={`${input} bg-gray-50`} value={`+91 ${f.phone}`} disabled />
+        )}
 
         <label className={label}>Village / area · गाव</label>
         <select className={input} value={f.village ?? ""} onChange={(e) => set("village", e.target.value)}>

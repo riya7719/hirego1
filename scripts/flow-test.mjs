@@ -11,6 +11,14 @@ const mk = async (phone) => {
 };
 const [E, eid] = await mk("9000000001"), [W, wid] = await mk("9000000002"), [X, xid] = await mk("9000000003"), [A, aid] = await mk("9000000004");
 try {
+  // a password account can't claim someone's real email (Google login would then share the account)
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  const squat = await anon.auth.signUp({ email: "kj.flowtest.squat@gmail.com", password: "test1234" });
+  if (squat.data.user) await admin.auth.admin.deleteUser(squat.data.user.id);
+  assert(squat.error, "password signup with a real email blocked");
+  const moved = await admin.auth.admin.updateUserById(xid, { email: "kj.flowtest.squat@gmail.com", email_confirm: true });
+  assert(moved.error, "password account can't switch to a real email");
+
   ok(await admin.from("admins").insert({ id: aid }), "make admin");
   ok(await E.from("profiles").insert({ id: eid, role: "employer", name: "Mr Patil", phone: "9000000001", village: "Chakan", company: "Patil Auto", verified: true }), "employer profile");
   ok(await W.from("profiles").insert({ id: wid, role: "worker", name: "Ganesh", phone: "9000000002", village: "Chakan", job_types: ["packer"] }), "worker profile");

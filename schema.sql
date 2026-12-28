@@ -146,3 +146,19 @@ grant all on profiles, jobs, applications to service_role;
 -- ===== Distance: job pin =====
 alter table jobs add column if not exists lat double precision;
 alter table jobs add column if not exists lng double precision;
+
+-- ===== Google login =====
+-- Email confirmation is OFF, so password accounts may only use the app's own <mobile>@kaamjawal.app addresses.
+-- Otherwise someone could register your Gmail with their password and share your account once you use Google.
+create or replace function block_unverified_emails() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.raw_app_meta_data->>'provider' = 'email' and coalesce(new.encrypted_password, '') <> ''
+     and coalesce(new.email, '') !~ '^[6-9][0-9]{9}@kaamjawal[.]app$' then
+    raise exception 'Password accounts must use a mobile number';
+  end if;
+  return new;
+end $$;
+drop trigger if exists block_unverified_emails on auth.users;
+create trigger block_unverified_emails before insert or update of email, encrypted_password on auth.users
+  for each row execute function block_unverified_emails();

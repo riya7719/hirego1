@@ -47,6 +47,10 @@ export default function Home() {
           Get Started
           <svg viewBox="0 0 24 24" className="w-6 h-6" {...ic} strokeWidth={2.5}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
+        <div className="grid grid-cols-2 gap-3 mt-3">
+          <Link href="/login?mode=signin" className="rounded-full border-2 border-[#dc2626] bg-white text-[#dc2626] font-semibold py-3 text-lg active:scale-[.98]">Sign In</Link>
+          <Link href="/login" className="rounded-full border-2 border-[#dc2626] bg-white text-[#dc2626] font-semibold py-3 text-lg active:scale-[.98]">Sign Up</Link>
+        </div>
         <InstallButton />
       </div>
 

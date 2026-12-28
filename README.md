@@ -11,7 +11,8 @@ Copy `.env.example` to `.env.local` and fill in your Supabase values. `.env.loca
 
 ## Database
 `schema.sql` is already applied to the Supabase project. Re-run it in the Supabase SQL editor if you reset the DB.
-Email confirmation is OFF (login = mobile number + password).
+Email confirmation is OFF (login = mobile number + password, or Google).
+Google login: Supabase → Authentication → Providers → Google holds the client ID and secret (never in this repo). A new site address must be added to Supabase → Authentication → URL Configuration.
 
 ## Deploy (Vercel, free)
 1. Push this `app` folder to GitHub.
